@@ -4,6 +4,13 @@
  * any change to the tokens apply here too. Browser only.
  */
 
+/*
+ * Hold times: how long a state stays before it changes back on its own. They aren't
+ * motion, so reduced motion keeps them.
+ */
+/** The copy tick (Copy Hex's checkmark) after a copy. */
+export const COPY_TICK_MS = 1200;
+
 /** A time token in milliseconds, e.g. motionMs("--duration-paintbox-slow") → 380 (0 with reduced motion). */
 export function motionMs(name: string): number {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();

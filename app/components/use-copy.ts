@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { COPY_TICK_MS } from "../lib/motion";
 import type { ToastMessage } from "./toast-messages";
 import { useToast } from "./toaster";
-
-// How long a copy counts as just copied.
-const COPIED_MS = 2000;
 
 /** The toast for each outcome, e.g. copiedHex(hex) and copyHexFailed(hex). */
 type CopyToasts = { copied: ToastMessage; failed: ToastMessage };
@@ -16,8 +14,9 @@ type CopyToasts = { copied: ToastMessage; failed: ToastMessage };
  *   const { copied, copy } = useCopy();
  *   copy(hex, { copied: toastMessages.copiedHex(hex), failed: toastMessages.copyHexFailed(hex) });
  *
- * After a copy, `copied` is true for 2s, for a copied look such as Copy
- * Hex's checkmark; copying again restarts the 2s. If the clipboard
+ * After a copy, `copied` is true for 1.2s (the copy tick's hold), for a
+ * copied look such as Copy Hex's checkmark; copying again restarts the
+ * 1.2s. If the clipboard
  * refuses (no permission, or not allowed), it shows the failed toast
  * and `copied` stays false, so nothing claims a copy that didn't happen.
  *
@@ -31,7 +30,7 @@ export function useCopy() {
 
   useEffect(() => {
     if (copiedAt === null) return;
-    const timer = setTimeout(() => setCopiedAt(null), COPIED_MS);
+    const timer = setTimeout(() => setCopiedAt(null), COPY_TICK_MS);
     return () => clearTimeout(timer);
   }, [copiedAt]);
 

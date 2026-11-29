@@ -90,10 +90,16 @@ const colorClasses = {
  *
  * Copied: clicking writes the code to the clipboard and shows the
  * "Copied #EEE8DF" toast, and the copy icon turns into a 20px checkmark
- * (IconCheck) in the same spot for 2s. Nothing else changes: no fill,
- * the code stays put. Clicking again copies again and restarts the 2s.
- * If the clipboard refuses, the "Couldn't copy #EEE8DF. Try again."
- * toast shows and the icon stays as it was. `copied` forces the look.
+ * (IconCheck) in the same spot, at once, for 1.2s; then it turns back,
+ * at once. While the tick shows there's no hover look (no underline, no
+ * circle), even with the pointer still over it; the code stays put.
+ * Clicking again copies again and restarts the 1.2s. If the clipboard
+ * refuses, the "Couldn't copy #EEE8DF. Try again." toast shows and there's
+ * no tick. `copied` forces the look.
+ *
+ * Motion: the underline comes and goes at once; the hover circle fades in
+ * and out over base (220ms) with the standard easing (instant with
+ * reduced motion).
  *
  * Small size: the same 40px height, states and focus ring, with the code
  * in Text Preset 5 (Funnel Display Bold 22px, uppercase) with 4px either
@@ -160,11 +166,19 @@ export function CopyHex({
       {...props}
     >
       <span className="sr-only">Copy </span>
-      <span className={[sizes.code, "decoration-2 group-enabled:group-hover:underline"].join(" ")}>{hex}</span>
+      {/* While the tick shows, no hover look: the tick says it all. */}
+      <span className={[sizes.code, "decoration-2", copied ? "" : "group-enabled:group-hover:underline"].join(" ")}>
+        {hex}
+      </span>
       {icon ? (
-        // Circle around the icon; filled on hover.
+        // Circle around the icon; fades in on hover (base, standard). The copy is instant:
+        // the circle goes at once with the tick.
         <span
-          className={["flex items-center justify-center rounded-paintbox-full", sizes.circle, colors.circle].join(" ")}
+          className={[
+            "flex items-center justify-center rounded-paintbox-full",
+            sizes.circle,
+            copied ? "" : ["transition-[background-color] duration-paintbox-base ease-paintbox-standard", colors.circle].join(" "),
+          ].join(" ")}
         >
           {copied ? <IconCheck /> : <IconCopy />}
         </span>
