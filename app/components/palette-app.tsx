@@ -139,7 +139,9 @@ const INTERACTIVE =
  * get theirs below them, with their shortcuts);
  * pressed, the sample page shows its dark version (the darkest role as
  * the page, the lightest as its text; cards, pictures and footer as they
- * are). Tablet: Strip Icon swatches (131 × 64) with the role and its
+ * are), cross-fading over slow (380ms); the strip's labels change at once
+ * (the first colour becomes Text, the last Page), and the moon takes its
+ * pressed look over base (220ms). Tablet: Strip Icon swatches (131 × 64) with the role and its
  * hex centred below, 28px (as in the design). Phone (the design's
  * Mobile Preview): Strip Compact swatches (63.8 × 56, 8px apart, the
  * whole swatch is Lock) with the role centred below in the text colour,
@@ -187,6 +189,9 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
   const generatedType = history.present.mode;
   const [view, setView] = useState<View>("palette");
   const [darkPreview, setDarkPreview] = useState(false);
+  // The job each colour does on the sample page. The dark preview reverses the page and its
+  // text, so the lightest colour becomes the Text and the darkest the Page (labels change at once).
+  const roleLabels = darkPreview ? [roleNames[4], ...roleNames.slice(1, 4), roleNames[0]] : roleNames;
   const mac = useSyncExternalStore(noSubscription, isMac, () => false);
   const toast = useToast();
   const id = useId();
@@ -493,7 +498,7 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
                   </Pour>
                   {/* Its hex (tablet) changes when the last well lands. */}
                   <RoleLabel
-                    name={roleNames[i]}
+                    name={roleLabels[i]}
                     hex={hex ? labelPalette[i] : undefined}
                     variant={variant}
                     className={role}
@@ -605,7 +610,7 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
             <ul className="hidden min-h-0 flex-1 flex-col gap-paintbox-050 pt-paintbox-050 paintbox-landscape:flex">
               {palette.map((colour, i) => (
                 <li key={i} className="flex min-h-0 flex-1 justify-between gap-paintbox-050">
-                  <RoleLabel name={roleNames[i]} variant="stacked" className="self-center" />
+                  <RoleLabel name={roleLabels[i]} variant="stacked" className="self-center" />
                   <Pour hex={colour} index={i} className="w-paintbox-800 shrink-0">
                     {(poured, layer) => (
                       <Swatch

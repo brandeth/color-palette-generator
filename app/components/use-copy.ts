@@ -34,17 +34,19 @@ export function useCopy() {
     return () => clearTimeout(timer);
   }, [copiedAt]);
 
-  async function copy(text: string, toasts: CopyToasts) {
+  /** Copies `text` and shows the toast; resolves to whether the copy worked. */
+  async function copy(text: string, toasts: CopyToasts): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
       // Clipboard unavailable or refused.
       setCopiedAt(null);
       toast.show(toasts.failed);
-      return;
+      return false;
     }
     setCopiedAt(Date.now());
     toast.show(toasts.copied);
+    return true;
   }
 
   return { copied: copiedAt !== null, copy };

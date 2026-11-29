@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { COPY_MENU_HOLD_MS } from "../lib/motion";
 import { formatPalette, type CopyFormatValue, type Palette } from "../lib/palette";
 import { Button } from "./button";
 import { CopyPaletteMenu, type CopyFormat } from "./copy-palette-menu";
@@ -52,16 +53,22 @@ const copiedToast = {
  * menu, 712px: the page's width less 28px each side, 4px past the page
  * margins; on phones the phone menu, 359px: 8px from each edge of the
  * screen; on a phone on its side the landscape menu, 459px, 12px below,
- * over the colours (as in the designs). No format shows a tick: the menu closes as
- * soon as you choose one, and the toast says what was copied.
- * Choosing a format copies, closes the menu, puts focus back on the
- * button and shows a toast ("Copied as CSS variables", or "Couldn't copy
- * the palette. Try again."). Escape or a click outside closes it too.
+ * over the colours (as in the designs). No format shows a tick until one
+ * is copied. Opening is instant.
+ * Choosing a format copies it at once: a tick shows on it and the toast
+ * confirms ("Copied as CSS variables"); 600ms later the menu closes, the
+ * tick clears and focus goes back to the button, all at once. If the copy
+ * is refused, there's no tick: the menu closes straight away and the
+ * toast says "Couldn't copy the palette. Try again.". Escape or a click
+ * outside closes it too.
  * The button shows its pressed look while the menu is open. `className`
  * goes on the button, e.g. to show it as an icon button on tablets.
  */
 export function CopyPaletteButton({ palette, className }: { palette: Palette; className?: string }) {
   const [open, setOpen] = useState(false);
+  // The format just copied: its tick shows until the menu closes, 600ms later.
+  const [copied, setCopied] = useState<CopyFormatValue | null>(null);
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menu = menuFor[useSyncExternalStore(subscribeScreen, currentScreen, () => "desktop" as const)];
   const { copy } = useCopy();
   const menuId = useId();
@@ -92,17 +99,34 @@ export function CopyPaletteButton({ palette, className }: { palette: Palette; cl
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
+      // However it closes (Escape, a click outside, the hold ending), the tick goes with it.
+      if (closing.current) clearTimeout(closing.current);
+      closing.current = null;
+      setCopied(null);
     };
   }, [open]);
 
-  function choose(value: string) {
-    const chosen = value as CopyFormatValue;
+  function close() {
     setOpen(false);
     button.current?.focus();
-    copy(formatPalette(chosen, palette, window.location.origin), {
+  }
+
+  // Copies at once; if it works, the tick shows on that format and the toast confirms, and
+  // 600ms later the menu closes and focus goes back to the button. A refused copy shows no
+  // tick: the menu closes straight away, and the toast says so.
+  async function choose(value: string) {
+    if (closing.current) return; // Already copied; closing.
+    const chosen = value as CopyFormatValue;
+    const worked = await copy(formatPalette(chosen, palette, window.location.origin), {
       copied: copiedToast[chosen](),
       failed: toastMessages.copyPaletteFailed(),
     });
+    if (!worked) {
+      close();
+      return;
+    }
+    setCopied(chosen);
+    closing.current = setTimeout(close, COPY_MENU_HOLD_MS);
   }
 
   return (
@@ -124,8 +148,14 @@ export function CopyPaletteButton({ palette, className }: { palette: Palette; cl
           heading={`Copy all ${palette.length === 5 ? "five" : palette.length} colours as`}
           formats={formats}
           variant={menu.variant}
+          // The tick on the format just copied; only that one makes room for it, so the
+          // other previews keep their full width.
+          selected={copied ?? undefined}
           onSelect={choose}
-          className={["absolute top-full z-20", menu.place].join(" ")}
+          className={[
+            "absolute top-full z-20 [&_[role=menuitemradio][aria-checked=false]_svg]:hidden",
+            menu.place,
+          ].join(" ")}
         />
       ) : null}
     </div>
