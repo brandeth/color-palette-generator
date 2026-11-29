@@ -1146,9 +1146,8 @@ export function ComponentsSection() {
         <p className="text-preset-8 text-text-muted">
           Showing one: <Code>useToast().show(message)</Code> from anywhere in the app. On desktop it&apos;s a Hug pill at the
           top centre, 112px down (over the generator&apos;s colours); on tablets and phones, Full width at the top, 20px down
-          (over the header), inside the page margins. It fades in coming down 8px, stays 3s (5s for a failure, and while
-          hovered), then fades out. A
-          new one replaces the one showing.
+          (over the header), inside the page margins. It fades in sliding down 8px (220ms), and 1.6s after it appears
+          (longer while hovered) fades out sliding back up. A new one replaces the one showing.
         </p>
         <ToastDemo />
       </Group>
