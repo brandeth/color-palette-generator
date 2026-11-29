@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
+import { motionMs } from "../lib/motion";
 import { generatePalette, roleNames, type Palette, type PaletteTypeValue } from "../lib/palette";
 import { CopyPaletteButton } from "./copy-palette-button";
 import { GenerateButton } from "./generate-button";
@@ -35,23 +36,42 @@ const views: { value: View; label: string; Icon: typeof IconPalette }[] = [
   { value: "preview", label: "Preview", Icon: IconPreview },
 ];
 
+/* A palette and the mode (palette type) it was made with. */
+type Entry = { palette: Palette; mode: PaletteTypeValue };
 /* The palette with its undo and redo stacks. */
-type History = { past: Palette[]; present: Palette; future: Palette[] };
-type HistoryAction = { type: "set"; palette: Palette } | { type: "undo" } | { type: "redo" };
+type History = { past: Entry[]; present: Entry; future: Entry[] };
+type HistoryAction =
+  | { type: "set"; entry: Entry }
+  // Undo and Redo keep the locked colours as they are.
+  | { type: "undo"; locked: boolean[] }
+  | { type: "redo"; locked: boolean[] };
+
+/** `to`, with the colours locked in `from` kept as they are. */
+function keepLocked(to: Entry, from: Entry, locked: boolean[]): Entry {
+  return { ...to, palette: to.palette.map((hex, i) => (locked[i] ? from.palette[i] : hex)) };
+}
 
 function historyReducer(state: History, action: HistoryAction): History {
   switch (action.type) {
     case "set":
-      return { past: [...state.past, state.present], present: action.palette, future: [] };
+      return { past: [...state.past, state.present], present: action.entry, future: [] };
     case "undo": {
       const previous = state.past.at(-1);
       if (!previous) return state;
-      return { past: state.past.slice(0, -1), present: previous, future: [state.present, ...state.future] };
+      return {
+        past: state.past.slice(0, -1),
+        present: keepLocked(previous, state.present, action.locked),
+        future: [state.present, ...state.future],
+      };
     }
     case "redo": {
       const [next, ...rest] = state.future;
       if (!next) return state;
-      return { past: [...state.past, state.present], present: next, future: rest };
+      return {
+        past: [...state.past, state.present],
+        present: keepLocked(next, state.present, action.locked),
+        future: rest,
+      };
     }
   }
 }
@@ -139,21 +159,32 @@ const INTERACTIVE =
  * in place of the description: each role with its small swatch (64 ×
  * 29.4, a 16px Lock) on the right, 4px apart.
  *
+ * New colours in Preview: the sample page cross-fades (slow, standard)
+ * while the strip pours, as the Palette swatches do; the role labels'
+ * hex codes change when the last well lands.
+ *
  * Generate (or Space, when focus isn't on a control) makes a new palette
  * of the chosen type, keeping locked colours; with all five locked it
  * says so in a toast instead. Undo and Redo step through the palettes
  * (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y); they're dimmed when there's
- * nothing to go back or forward to. Locks stay as they are. Whichever it
- * is, the new colours pour into the swatches from the top, left to right
- * (see Pour); a locked colour doesn't change, so it doesn't pour.
+ * nothing to go back or forward to. Locks stay as they are, and so do
+ * the locked colours; the mode the colours were made with is selected
+ * again, clearing any waiting hint. Generate after an Undo turns Redo off.
+ * Whichever it is, the new colours pour into the swatches from the top,
+ * left to right (see Pour); a locked colour doesn't change, so it doesn't
+ * pour.
  */
 export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
-  const [history, dispatch] = useReducer(historyReducer, { past: [], present: initialPalette, future: [] });
-  const palette = history.present;
+  const [history, dispatch] = useReducer(historyReducer, {
+    past: [],
+    present: { palette: initialPalette, mode: "analogous" },
+    future: [],
+  });
+  const palette = history.present.palette;
   const [locked, setLocked] = useState(() => initialPalette.map(() => false));
   const [type, setType] = useState<PaletteTypeValue>("analogous");
   // The type the current palette was made with: until you generate, a new pick is waiting.
-  const [generatedType, setGeneratedType] = useState<PaletteTypeValue>("analogous");
+  const generatedType = history.present.mode;
   const [view, setView] = useState<View>("palette");
   const [darkPreview, setDarkPreview] = useState(false);
   const mac = useSyncExternalStore(noSubscription, isMac, () => false);
@@ -162,14 +193,43 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
   const tabs = useRef<Partial<Record<View, HTMLButtonElement | null>>>({});
   const types = useRef<(HTMLButtonElement | null)[]>([]);
 
+  // The colours the role labels show (their hex, on tablets): they change when the last well
+  // lands, after the pours (the last changed well's stagger, plus slow; at once with reduced
+  // motion). A newer palette mid-pour starts the wait again.
+  const [labelPalette, setLabelPalette] = useState(palette);
+  useEffect(() => {
+    if (labelPalette === palette) return;
+    const lastChanged = palette.reduce((last, hex, i) => (hex !== labelPalette[i] ? i : last), -1);
+    const landed =
+      lastChanged < 0
+        ? 0
+        : lastChanged * motionMs("--paintbox-pour-stagger") + motionMs("--duration-paintbox-slow");
+    const timer = setTimeout(() => setLabelPalette(palette), landed);
+    return () => clearTimeout(timer);
+  }, [palette, labelPalette]);
+
   const generate = useCallback(() => {
     if (locked.every(Boolean)) {
       toast.show(toastMessages.allLocked());
       return;
     }
-    dispatch({ type: "set", palette: generatePalette(type, palette, locked) });
-    setGeneratedType(type);
+    dispatch({ type: "set", entry: { palette: generatePalette(type, palette, locked), mode: type } });
   }, [locked, palette, toast, type]);
+
+  // Undo and Redo: the colours pour back (or forward), locked ones staying put, and the mode
+  // they were made with is selected again, clearing any waiting hint.
+  const undo = useCallback(() => {
+    const previous = history.past.at(-1);
+    if (!previous) return;
+    dispatch({ type: "undo", locked });
+    setType(previous.mode);
+  }, [history.past, locked]);
+  const redo = useCallback(() => {
+    const next = history.future[0];
+    if (!next) return;
+    dispatch({ type: "redo", locked });
+    setType(next.mode);
+  }, [history.future, locked]);
 
   // Space to generate; Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl+Y to redo.
   useEffect(() => {
@@ -179,10 +239,11 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
       const command = event.ctrlKey || event.metaKey;
       if (command && !event.altKey && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        dispatch({ type: event.shiftKey ? "redo" : "undo" });
+        if (event.shiftKey) redo();
+        else undo();
       } else if (command && !event.altKey && event.key.toLowerCase() === "y") {
         event.preventDefault();
-        dispatch({ type: "redo" });
+        redo();
       } else if (event.key === " " && !command && !event.altKey && !event.shiftKey && !target?.closest(INTERACTIVE)) {
         event.preventDefault(); // Don't scroll the page.
         if (!event.repeat) generate();
@@ -190,7 +251,7 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [generate]);
+  }, [generate, undo, redo]);
 
   // Tabs: Left / Right (and Home / End) move between them and show their panel.
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -317,7 +378,7 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
                 label="Undo"
                 aria-keyshortcuts="Control+Z Meta+Z"
                 disabled={history.past.length === 0}
-                onClick={() => dispatch({ type: "undo" })}
+                onClick={undo}
               />
             </Tooltip>
             <Tooltip label="Redo" shortcut={mac ? "⇧⌘Z" : "Ctrl Shift Z"}>
@@ -326,15 +387,18 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
                 label="Redo"
                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                 disabled={history.future.length === 0}
-                onClick={() => dispatch({ type: "redo" })}
+                onClick={redo}
               />
             </Tooltip>
           </div>
-          {/* Below 64rem: just the icon, 40px round; the label stays for screen readers. */}
-          <CopyPaletteButton
-            palette={palette}
-            className="max-lg:size-paintbox-500 max-lg:justify-center max-lg:px-0 max-lg:[&>span]:sr-only"
-          />
+          {/* Below 64rem: just the icon, 40px round; the label stays for screen readers, and the
+              tooltip names it (not while its menu is open). From 64rem it shows its label. */}
+          <Tooltip label="Copy palette" side="bottom-end" tipClassName="lg:hidden!">
+            <CopyPaletteButton
+              palette={palette}
+              className="max-lg:size-paintbox-500 max-lg:justify-center max-lg:px-0 max-lg:[&>span]:sr-only"
+            />
+          </Tooltip>
         </div>
       </header>
 
@@ -415,16 +479,22 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
             <ul key={layout} className={["grid-cols-5", show].join(" ")}>
               {palette.map((colour, i) => (
                 <li key={i} className="flex min-w-0 flex-col">
-                  <Swatch
-                    hex={colour}
-                    layout={layout}
-                    locked={locked[i]}
-                    onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
-                    className={swatch}
-                  />
+                  {/* The strip pours like the Palette swatches, while the page cross-fades. */}
+                  <Pour hex={colour} index={i} className={swatch}>
+                    {(poured, layer) => (
+                      <Swatch
+                        hex={poured}
+                        layout={layout}
+                        locked={locked[i]}
+                        onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
+                        {...layer}
+                      />
+                    )}
+                  </Pour>
+                  {/* Its hex (tablet) changes when the last well lands. */}
                   <RoleLabel
                     name={roleNames[i]}
-                    hex={hex ? colour : undefined}
+                    hex={hex ? labelPalette[i] : undefined}
                     variant={variant}
                     className={role}
                   />
@@ -536,13 +606,17 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
               {palette.map((colour, i) => (
                 <li key={i} className="flex min-h-0 flex-1 justify-between gap-paintbox-050">
                   <RoleLabel name={roleNames[i]} variant="stacked" className="self-center" />
-                  <Swatch
-                    hex={colour}
-                    layout="strip-compact-small"
-                    locked={locked[i]}
-                    onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
-                    className="w-paintbox-800 shrink-0"
-                  />
+                  <Pour hex={colour} index={i} className="w-paintbox-800 shrink-0">
+                    {(poured, layer) => (
+                      <Swatch
+                        hex={poured}
+                        layout="strip-compact-small"
+                        locked={locked[i]}
+                        onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
+                        {...layer}
+                      />
+                    )}
+                  </Pour>
                 </li>
               ))}
             </ul>

@@ -21,7 +21,9 @@ type IconButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label" 
  * Hover: surface-alt background (paintbox-neutral-100, #ECEFEC, in light;
  * neutral-800 in dark so the light icon stays visible). The button is a
  * square with a full radius, so the fill is a circle (same as 50%).
- * Only on enabled buttons, and only on devices that can hover.
+ * Only on enabled buttons, and only on devices that can hover. The fill
+ * (and the pressed fill) eases in and out over base (220ms) with the
+ * standard easing.
  *
  * Disabled (native `disabled`): the icon drops to 40% opacity and the
  * button shows the normal arrow cursor. Only the icon fades, not the
@@ -48,6 +50,8 @@ export function IconButton({ icon, label, pressed, className, ...props }: IconBu
       className={[
         "inline-flex size-paintbox-500 shrink-0 cursor-pointer items-center justify-center",
         "rounded-paintbox-full text-text",
+        // The fill eases in and out (base, standard).
+        "transition-[background-color] duration-paintbox-base ease-paintbox-standard",
         "hover:enabled:bg-surface-alt",
         "aria-pressed:bg-surface-alt aria-pressed:inset-ring-2 aria-pressed:inset-ring-text-muted",
         "disabled:cursor-default disabled:*:opacity-40",

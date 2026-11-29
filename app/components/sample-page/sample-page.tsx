@@ -123,6 +123,10 @@ function PillLink({ className, children }: { className: string; children: ReactN
  * footer with a call to action, the brand, three columns of links and
  * the small print.
  *
+ * New colours (or switching to and from the dark version) cross-fade
+ * over the whole page: slow (380ms) with the standard easing, at once
+ * with reduced motion.
+ *
  * The links go nowhere: it's a sample.
  */
 export function SamplePage({ roles, embedded = false, dark = false, className, style, ...props }: SamplePageProps) {
@@ -139,6 +143,11 @@ export function SamplePage({ roles, embedded = false, dark = false, className, s
     // The page and the text on it; swapped in the dark version.
     "--page": dark ? colours.darkest : colours.lightest,
     "--ink": dark ? colours.lightest : colours.darkest,
+    // New colours cross-fade in (slow, standard): the variables are registered as colours
+    // (app/styles/motion.css), so they transition, and everything reading them follows.
+    transitionProperty: "--lightest, --light, --mid, --dark, --darkest, --page, --ink",
+    transitionDuration: "var(--duration-paintbox-slow)",
+    transitionTimingFunction: "var(--ease-paintbox-standard)",
   } as CSSProperties;
 
   return (

@@ -37,6 +37,47 @@
   transition-delay: --value(--duration-paintbox-*);
 }
 
+/*
+ * The sample page's role colours, registered as colours so they can be transitioned: when
+ * the palette changes, the whole page cross-fades to the new colours (slow, standard; see
+ * SamplePage), since everything on it reads these variables.
+ */
+@property --lightest {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --mid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --dark {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --darkest {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --page {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 @layer base {
   :root {
     /* Each pour starts this long after the well before it. */
