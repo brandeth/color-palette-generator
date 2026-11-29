@@ -10,6 +10,8 @@
  */
 /** The copy tick (Copy Hex's checkmark) after a copy. */
 export const COPY_TICK_MS = 1200;
+/** The Copy palette menu after a format is copied: its tick shows, then it closes. */
+export const COPY_MENU_HOLD_MS = 600;
 /** A toast, from when it appears until it starts to go (paused while hovered). */
 export const TOAST_MS = 1600;
 

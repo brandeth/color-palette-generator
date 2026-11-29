@@ -19,8 +19,9 @@ type CopyOptionProps = Omit<ComponentProps<"button">, "role" | "aria-checked"> &
  * line and is cut off with "…" if it's too long. The 12px gap is
  * between the text and the checkmark the selected state adds.
  *
- * Hover: surface-alt background (#ECEFEC light), no border. Only on
- * enabled buttons, and only on devices that can hover.
+ * Hover: surface-alt background (#ECEFEC light), no border, easing in
+ * and out over base (220ms) with the standard easing. Only on enabled
+ * buttons, and only on devices that can hover.
  *
  * Selected: a 20px checkmark in the text color at the right (12px from
  * the edge, 12px after the text), lined up with the name rather than the
@@ -48,6 +49,8 @@ export function CopyOption({ preview, selected = false, className, children, ...
         "flex w-[16rem] shrink-0 cursor-pointer items-center",
         "rounded-paintbox-12 px-paintbox-150 py-paintbox-100",
         "text-left text-text",
+        // The fill under the pointer eases in and out (base, standard).
+        "transition-[background-color] duration-paintbox-base ease-paintbox-standard",
         "hover:enabled:bg-surface-alt",
         "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
