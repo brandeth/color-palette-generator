@@ -134,6 +134,12 @@ export const shadows = [
   { className: "shadow-paintbox-lg", name: "shadow-paintbox-lg", spec: "0 10px 24px −2px · shadow-lg color", use: "The Copy palette menu and the Palette type popover." },
 ];
 
+export const motionTokens = [
+  { name: "fast", value: "120ms", className: "duration-paintbox-fast", use: "The delay before a tooltip shows." },
+  { name: "base", value: "220ms", className: "duration-paintbox-base", use: "Hover, press and selection changes, the toast, tooltips." },
+  { name: "slow", value: "380ms", className: "duration-paintbox-slow", use: "New colours arriving: the pour, and the sample page cross-fade." },
+];
+
 export const grids = [
   { name: "grid-mobile", when: "below 768px", spec: "5 columns · margin 12 · gutter 8" },
   { name: "grid-tablet", when: "768–1023px", spec: "5 columns · margin 32 · gutter 12" },

@@ -1,0 +1,54 @@
+/*
+ * Paintbox motion — source: "Interactions" (motion tokens).
+ * Durations and the one easing every transition uses, prefixed `paintbox-` like the
+ * other tokens.
+ *
+ * Usage:
+ *   duration-paintbox-fast | base | slow   transition-duration
+ *   delay-paintbox-fast | base | slow      transition-delay
+ *   ease-paintbox-standard                 transition-timing-function
+ *   or var(--duration-paintbox-base), var(--ease-paintbox-standard).
+ *
+ *   fast      120ms  the delay before a tooltip shows
+ *   base      220ms  hover, press and selection changes, the toast, tooltips
+ *   slow      380ms  new colours arriving: the pour, and the sample page cross-fade
+ *   standard  cubic-bezier(0.4, 0, 0.2, 1)  every transition in the design
+ *
+ * --paintbox-pour-stagger (60ms): each pour starts this long after the well before it.
+ *
+ * With reduced motion on, every duration and delay is 0, so each change happens in a
+ * single frame (the variables switch, so the utilities, and motionMs() in
+ * app/lib/motion.ts, follow on their own).
+ */
+@theme static {
+  --duration-paintbox-fast: 120ms;
+  --duration-paintbox-base: 220ms;
+  --duration-paintbox-slow: 380ms;
+  --ease-paintbox-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tailwind has no duration or delay namespace in the theme, so these read the tokens above. */
+@utility duration-paintbox-* {
+  --tw-duration: --value(--duration-paintbox-*);
+  transition-duration: --value(--duration-paintbox-*);
+}
+
+@utility delay-paintbox-* {
+  transition-delay: --value(--duration-paintbox-*);
+}
+
+@layer base {
+  :root {
+    /* Each pour starts this long after the well before it. */
+    --paintbox-pour-stagger: 60ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --duration-paintbox-fast: 0ms;
+      --duration-paintbox-base: 0ms;
+      --duration-paintbox-slow: 0ms;
+      --paintbox-pour-stagger: 0ms;
+    }
+  }
+}

@@ -4,6 +4,7 @@
 @import "./styles/spacing.css";
 @import "./styles/radius.css";
 @import "./styles/effects.css";
+@import "./styles/motion.css";
 
 /*
  * `dark:` variant: matches when data-theme="dark" is set, or when the OS is

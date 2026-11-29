@@ -1,4 +1,4 @@
-import { controlRadii, focusRingRadii, grids, shadows, spacingTokens, type RadiusToken } from "../_data";
+import { controlRadii, focusRingRadii, grids, motionTokens, shadows, spacingTokens, type RadiusToken } from "../_data";
 import { Code, Group, Meta, Section } from "./section";
 
 export function SpacingSection() {
@@ -71,6 +71,49 @@ export function RadiusSection() {
         <Meta>Each focus ring radius is the radius of the control it surrounds, plus the ring&apos;s offset.</Meta>
         <RadiusGrid items={focusRingRadii} />
       </Group>
+    </Section>
+  );
+}
+
+export function MotionSection() {
+  return (
+    <Section
+      id="motion"
+      title="Motion"
+      description={
+        <>
+          Durations: <Code>duration-paintbox-base</Code>, <Code>delay-paintbox-fast</Code>. Easing:{" "}
+          <Code>ease-paintbox-standard</Code>. With reduced motion on, every duration is 0. Hover a row to play it.
+        </>
+      }
+    >
+      <ul className="flex flex-col">
+        {motionTokens.map((m) => (
+          <li
+            key={m.name}
+            className="group grid grid-cols-[4rem_4rem_1fr] items-center gap-x-paintbox-300 gap-y-paintbox-100 border-b border-divider py-paintbox-150 md:grid-cols-[10rem_6rem_1fr_12rem]"
+          >
+            <p className="text-preset-8-bold">{m.name}</p>
+            <Meta>{m.value}</Meta>
+            <Meta>{m.use}</Meta>
+            {/* The dot crosses the track at this duration, with the standard easing. */}
+            <div className="col-span-3 h-paintbox-200 overflow-hidden rounded-paintbox-full bg-surface-alt md:col-span-1" aria-hidden>
+              <div
+                className={`h-full w-full transition-[translate] ease-paintbox-standard ${m.className} group-hover:translate-x-[calc(100%-1rem)]`}
+              >
+                <div className="size-paintbox-200 rounded-paintbox-full bg-text" />
+              </div>
+            </div>
+          </li>
+        ))}
+        <li className="grid grid-cols-[4rem_1fr] items-center gap-x-paintbox-300 border-b border-divider py-paintbox-150 md:grid-cols-[10rem_1fr]">
+          <p className="text-preset-8-bold">standard</p>
+          <div className="flex flex-col gap-paintbox-050">
+            <Meta>cubic-bezier(0.4, 0, 0.2, 1)</Meta>
+            <Meta>Every transition in the design.</Meta>
+          </div>
+        </li>
+      </ul>
     </Section>
   );
 }

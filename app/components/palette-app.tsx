@@ -18,6 +18,7 @@ import { IconMoon, IconPalette, IconPreview, IconRedo, IconUndo } from "./icons"
 import { PaintboxLogo } from "./paintbox-logo";
 import { PaletteTypeButton } from "./palette-type-button";
 import { PaletteTypePicker } from "./palette-type-picker";
+import { Pour } from "./pour";
 import { RoleLabel } from "./role-label";
 import { paletteTypes } from "./palette-types";
 import { SamplePage } from "./sample-page/sample-page";
@@ -142,7 +143,9 @@ const INTERACTIVE =
  * of the chosen type, keeping locked colours; with all five locked it
  * says so in a toast instead. Undo and Redo step through the palettes
  * (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y); they're dimmed when there's
- * nothing to go back or forward to. Locks stay as they are.
+ * nothing to go back or forward to. Locks stay as they are. Whichever it
+ * is, the new colours pour into the swatches from the top, left to right
+ * (see Pour); a locked colour doesn't change, so it doesn't pour.
  */
 export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
   const [history, dispatch] = useReducer(historyReducer, { past: [], present: initialPalette, future: [] });
@@ -345,16 +348,20 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
           hidden={view !== "palette"}
           className="flex min-h-0 flex-1 flex-col gap-paintbox-100 md:gap-paintbox-150 lg:grid lg:grid-cols-5 paintbox-landscape:gap-paintbox-100"
         >
+          {/* New colours pour in from the top, each 60ms after the one before (see Pour). */}
           {palette.map((hex, i) => (
-            <Swatch
-              // By position: the slot stays as its colour changes.
-              key={i}
-              hex={hex}
-              layout="adaptive"
-              className="min-h-0 flex-1"
-              locked={locked[i]}
-              onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
-            />
+            // By position: the slot stays as its colour changes.
+            <Pour key={i} hex={hex} index={i} className="min-h-0 flex-1">
+              {(colour, layer) => (
+                <Swatch
+                  hex={colour}
+                  layout="adaptive"
+                  locked={locked[i]}
+                  onLockedChange={(value) => setLocked((current) => current.map((v, j) => (j === i ? value : v)))}
+                  {...layer}
+                />
+              )}
+            </Pour>
           ))}
         </div>
 

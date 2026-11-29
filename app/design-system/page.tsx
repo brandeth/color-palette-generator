@@ -3,7 +3,7 @@ import { ButtonLink } from "../components/button";
 import { IconChevronUp } from "../components/icons";
 import { ColorsSection } from "./_components/colors-section";
 import { ComponentsSection } from "./_components/components-section";
-import { EffectsSection, RadiusSection, SpacingSection } from "./_components/layout-sections";
+import { EffectsSection, MotionSection, RadiusSection, SpacingSection } from "./_components/layout-sections";
 import { ThemeSwitcher } from "./_components/theme-switcher";
 import { TypographySection } from "./_components/typography-section";
 
@@ -21,6 +21,7 @@ const sections = [
   { id: "spacing", label: "Spacing" },
   { id: "radius", label: "Radius" },
   { id: "effects", label: "Effects" },
+  { id: "motion", label: "Motion" },
 ];
 
 export default function DesignSystemPage() {
@@ -64,6 +65,7 @@ export default function DesignSystemPage() {
         <SpacingSection />
         <RadiusSection />
         <EffectsSection />
+        <MotionSection />
       </main>
     </>
   );
