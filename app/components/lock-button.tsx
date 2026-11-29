@@ -125,6 +125,12 @@ const previewIcon = "hidden group-enabled:group-hover:block";
  * and, when locked, a 20px circle. Same tap area, hover and focus, so
  * it's just as easy to hit.
  *
+ * Motion: the hover tint fades in and out, and locking or unlocking
+ * swaps the fill and ink (the circle's fill, on the borderless sizes),
+ * all over base (220ms) with the standard easing. The padlock and the
+ * word change at once, and so does the hover preview when the pointer
+ * leaves. Instant with reduced motion.
+ *
  * It's a toggle button (aria-pressed), so screen readers announce
  * "Locked, toggle button, pressed" ("Lock, toggle button, pressed" for
  * the icon variants). Pass an aria-label that names the colour when
@@ -161,6 +167,9 @@ export function LockButton({
       className={[
         "group inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap",
         "border-2 text-preset-6-bold",
+        // The hover tint and the locked fill and ink ease in and out (base, standard). Not
+        // the border, so the focus ring still turns it dark at once.
+        "transition-[background-color,color] duration-paintbox-base ease-paintbox-standard",
         variantClasses[variant],
         colors[locked ? "locked" : "off"],
         // White outline (4px) over a dark ring (6px): dark/white/dark with the border.
@@ -178,6 +187,7 @@ export function LockButton({
         <span
           className={[
             "flex items-center justify-center rounded-paintbox-full",
+            "transition-[background-color] duration-paintbox-base ease-paintbox-standard",
             inside.circle,
             locked ? smallColorClasses[swatch].circle : "",
           ].join(" ")}

@@ -41,6 +41,10 @@ type GenerateButtonProps = Omit<ComponentProps<"button">, "children"> & {
  * inset so the size doesn't change. With a mouse, the hover ring stays
  * outside it; with the keyboard, the focus ring does.
  *
+ * Motion: the hover ring fades in and out, and the pressed ring sinks in
+ * from the edge (0 to 4px) and back, both over base (220ms) with the
+ * standard easing. The fill and label stay. Instant with reduced motion.
+ *
  * Disabled state comes next.
  */
 export function GenerateButton({ shortcut, className, ...props }: GenerateButtonProps) {
@@ -52,10 +56,14 @@ export function GenerateButton({ shortcut, className, ...props }: GenerateButton
         "inline-flex h-paintbox-600 shrink-0 cursor-pointer items-center gap-paintbox-100 whitespace-nowrap",
         "rounded-paintbox-full bg-text px-paintbox-400",
         "text-preset-7-bold text-surface",
+        // The rings ease in and out (base, standard). At rest they're there but invisible: a
+        // clear 2px outline, and a 0px inset ring, so each has something to change from.
+        "transition-[outline-color,box-shadow] duration-paintbox-base ease-paintbox-standard",
+        "outline-2 outline-offset-2 outline-transparent inset-ring-0 inset-ring-text-muted",
         // not-focus-visible: so the keyboard focus ring always wins over hover.
-        "hover:enabled:not-focus-visible:outline-2 hover:enabled:not-focus-visible:outline-offset-2 hover:enabled:not-focus-visible:outline-text",
-        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        "active:enabled:inset-ring-4 active:enabled:inset-ring-text-muted",
+        "hover:enabled:not-focus-visible:outline-text",
+        "focus-visible:outline-3 focus-visible:outline-focus",
+        "active:enabled:inset-ring-4",
         className,
       ]
         .filter(Boolean)
