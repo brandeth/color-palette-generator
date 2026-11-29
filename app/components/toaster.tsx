@@ -11,13 +11,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { motionMs, TOAST_MS } from "../lib/motion";
 import { Toast } from "./toast";
 import type { ToastMessage } from "./toast-messages";
-
-// How long a toast stays: failures longer, since they ask you to do something.
-const SHOW_MS = { success: 3000, failure: 5000 };
-// The fade out; matches duration-150 below.
-const LEAVE_MS = 150;
 
 // Desktop (the grid's 64rem breakpoint): a Hug pill. Below it: Full width.
 const DESKTOP = "(width >= 64rem)";
@@ -61,9 +57,11 @@ function subscribeDesktop(onChange: () => void) {
  * up): a Hug pill, top centre, 112px from the top of the window (16px
  * into the generator's colours, over the swatches).
  *
- * Timing: it fades in while coming down 8px into place (200ms), stays 3s
- * (5s for a failure), then fades out going back up (150ms). With reduced
- * motion it only fades.
+ * Timing: a copy, a failed copy, or Generate with all five locked shows
+ * it: it fades in while sliding down 8px into place, over base (220ms)
+ * with the standard easing. 1.6s after it appears it fades out while
+ * sliding back up 8px, again base and standard. With reduced motion it
+ * appears and goes in a single frame (the 1.6s stays).
  * Hovering it pauses the timer, so it doesn't go while you're reading it.
  *
  * One at a time: a new toast takes the old one's place straight away and
@@ -87,7 +85,7 @@ export function Toaster({ children }: { children: ReactNode }) {
 
   const show = useCallback((message: ToastMessage) => {
     nextId.current += 1;
-    remaining.current = { id: nextId.current, ms: SHOW_MS[message.result] };
+    remaining.current = { id: nextId.current, ms: TOAST_MS };
     setCurrent({ id: nextId.current, message, leaving: false });
   }, []);
 
@@ -108,13 +106,13 @@ export function Toaster({ children }: { children: ReactNode }) {
     };
   }, [id, leaving, paused]);
 
-  // Once faded out, it's gone.
+  // Once faded out (base, or at once with reduced motion), it's gone.
   useEffect(() => {
     if (id === undefined || !leaving) return;
     const timer = setTimeout(() => {
       setCurrent((toast) => (toast?.id === id ? null : toast));
       setPaused(false);
-    }, LEAVE_MS);
+    }, motionMs("--duration-paintbox-base"));
     return () => clearTimeout(timer);
   }, [id, leaving]);
 
@@ -147,14 +145,15 @@ export function Toaster({ children }: { children: ReactNode }) {
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             className={[
-              "pointer-events-auto transition-[opacity,translate] duration-200 ease-out",
+              // In and out over base with the standard easing (0 with reduced motion).
+              "pointer-events-auto transition-[opacity,translate] duration-paintbox-base ease-paintbox-standard",
               // Over the 40px header on phones and tablets: 40 tall, so it covers the row (the
               // design's Copied frames); a two-line message is taller anyway.
               "max-lg:min-h-[2.5rem]!",
-              // Enter: from transparent and 8px higher (just the fade with reduced motion).
-              "starting:opacity-0 motion-safe:starting:-translate-y-paintbox-100",
-              // Leave: back to transparent and higher, a little quicker.
-              current.leaving ? "opacity-0 duration-150 ease-in motion-safe:-translate-y-paintbox-100" : "",
+              // Enter: from transparent and 8px higher, sliding down into place.
+              "starting:opacity-0 starting:-translate-y-paintbox-100",
+              // Leave: back to transparent, sliding back up 8px.
+              current.leaving ? "opacity-0 -translate-y-paintbox-100" : "",
             ]
               .filter(Boolean)
               .join(" ")}

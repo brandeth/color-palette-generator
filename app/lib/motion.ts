@@ -10,6 +10,8 @@
  */
 /** The copy tick (Copy Hex's checkmark) after a copy. */
 export const COPY_TICK_MS = 1200;
+/** A toast, from when it appears until it starts to go (paused while hovered). */
+export const TOAST_MS = 1600;
 
 /** A time token in milliseconds, e.g. motionMs("--duration-paintbox-slow") → 380 (0 with reduced motion). */
 export function motionMs(name: string): number {
