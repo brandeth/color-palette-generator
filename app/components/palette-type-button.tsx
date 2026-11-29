@@ -56,6 +56,10 @@ const rowPaddingBySize = {
  * text-muted (#545B63 light), same as a pressed icon button. Also an
  * inset ring, so the size doesn't change.
  *
+ * Motion: the hover ring and the selected fill and ring ease in and out
+ * over base (220ms) with the standard easing; the focus ring shows at
+ * once. Instant with reduced motion.
+ *
  * Only one palette type can be picked, so each option is a radio
  * (role="radio" + aria-checked) and the picker that holds them should be
  * a role="radiogroup" with a label. The group handles the arrow keys and
@@ -108,9 +112,13 @@ export function PaletteTypeButton({
         "shrink-0 cursor-pointer text-text",
         variantClasses[variant],
         variant === "row" ? rowPaddingBySize[size] : "",
+        // The ring and fill ease in and out (base, standard). At rest the 2px ring is there but
+        // clear, so hover and selecting only change its colour. Not the focus outline.
+        "transition-[background-color,box-shadow] duration-paintbox-base ease-paintbox-standard",
+        "inset-ring-2 inset-ring-transparent",
         // not-aria-checked: so hover doesn't swap the selected border for the lighter one.
-        "hover:enabled:not-aria-checked:inset-ring-2 hover:enabled:not-aria-checked:inset-ring-divider",
-        "aria-checked:bg-surface-alt aria-checked:inset-ring-2 aria-checked:inset-ring-text-muted",
+        "hover:enabled:not-aria-checked:inset-ring-divider",
+        "aria-checked:bg-surface-alt aria-checked:inset-ring-text-muted",
         "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
       ]

@@ -105,9 +105,9 @@ const INTERACTIVE =
  *
  * Caption (tablet and desktop): the chosen type's description. While
  * waiting, "Press Generate to use it" (Text Preset 8 Bold, pending green)
- * above it. Hovering another type with a mouse previews that one
- * instead: its name (Text Preset 7 Bold on desktop, muted) above its
- * description.
+ * above it. Hovering another type with a mouse (or keyboard focus on
+ * it) previews that one instead, at once: its name (Text Preset 7 Bold
+ * on desktop, muted) above its description.
  *
  * Preview (desktop, the design's Preview): the colours as a strip, five
  * Strip swatches 64px tall (small hex code, round Lock), each with its
@@ -219,9 +219,13 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
   }
 
   const description = paletteTypes.find((t) => t.value === type)?.description;
-  // The type under the mouse, previewed in the caption (not the chosen one: that's already there).
+  // The type under the mouse, or else the one with keyboard focus, previewed in the caption at
+  // once; never the chosen one (that's already there), so the pointer resting on the chosen
+  // type doesn't hide a focused one, nor the other way round.
   const [hoveredType, setHoveredType] = useState<PaletteTypeValue | null>(null);
-  const preview = hoveredType && hoveredType !== type ? paletteTypes.find((t) => t.value === hoveredType) : undefined;
+  const [focusedType, setFocusedType] = useState<PaletteTypeValue | null>(null);
+  const previewed = [hoveredType, focusedType].find((t) => t !== null && t !== type);
+  const preview = previewed ? paletteTypes.find((t) => t.value === previewed) : undefined;
   // A type was picked but the palette was made with another: Generate will use it.
   const waiting = type !== generatedType;
 
@@ -484,6 +488,9 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
                 // Mouse only, so a tap on a touch screen doesn't leave a preview behind.
                 onPointerEnter={(event) => event.pointerType === "mouse" && setHoveredType(option.value)}
                 onPointerLeave={() => setHoveredType(null)}
+                // Keyboard focus previews it too.
+                onFocus={() => setFocusedType(option.value)}
+                onBlur={() => setFocusedType(null)}
                 // Tablet: the Cell look, five equal cells with 24px icons.
                 className="max-lg:grow max-lg:basis-0 max-lg:[&>svg]:size-paintbox-300"
               >
