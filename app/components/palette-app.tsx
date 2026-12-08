@@ -150,7 +150,7 @@ const INTERACTIVE =
  *
  * Phone on its side (paintbox-landscape: landscape, up to 30rem tall and
  * under 64rem wide; the design's 667 × 375): padding 20 12 12, rows 16px
- * apart, no minimum height. Header in one row, 12px apart: the 26px
+ * apart. Header in one row, 12px apart: the 26px
  * wordmark, the tabs (103.2px each) with room for the moon after them,
  * then Undo, Redo and Copy palette. Below, the landscape grid: the five
  * colours as Row Compact swatches (8px apart, sharing the height) beside
@@ -160,6 +160,15 @@ const INTERACTIVE =
  * the rail keeps the Palette type button and Generate, then the colours
  * in place of the description: each role with its small swatch (64 ×
  * 29.4, a 16px Lock) on the right, 4px apart.
+ *
+ * A real phone on its side is often shorter than the design, once the
+ * browser's address bar takes its share (about 272px tall on some
+ * Android phones). So the page keeps a minimum height and scrolls below
+ * it, rather than squeezing the colours under their controls. Palette:
+ * 320px (20rem), so each colour keeps the Row Compact 40px (the 32px Lock
+ * and 4 above and below): 20 + 40 + 16 + (5 × 40 + 4 × 8) + 12. Preview:
+ * 348px (21.75rem), so each colour in the rail keeps a 24px tap target:
+ * 20 + 40 + 16 + (48 + 12 + 48 + 12 + 4 + 5 × 24 + 4 × 4) + 12.
  *
  * New colours in Preview: the sample page cross-fades (slow, standard)
  * while the strip pours, as the Palette swatches do; the role labels'
@@ -300,8 +309,10 @@ export function PaletteApp({ initialPalette }: { initialPalette: Palette }) {
       className={[
         "flex h-dvh min-h-[40rem] flex-col gap-paintbox-150 bg-background px-paintbox-150 pt-paintbox-250 pb-paintbox-150",
         "md:gap-paintbox-200 md:px-paintbox-400 lg:gap-paintbox-300 lg:px-paintbox-600 lg:py-paintbox-400",
-        // A phone on its side: the phone's padding, rows 16px apart, and no minimum height.
-        "paintbox-landscape:min-h-0 paintbox-landscape:gap-paintbox-200 paintbox-landscape:px-paintbox-150",
+        // A phone on its side: the phone's padding, rows 16px apart, and its own minimum height
+        // (see the note above), so a short window scrolls instead of squeezing the colours.
+        "paintbox-landscape:gap-paintbox-200 paintbox-landscape:px-paintbox-150",
+        view === "preview" ? "paintbox-landscape:min-h-[21.75rem]" : "paintbox-landscape:min-h-[20rem]",
       ].join(" ")}
     >
       {/* Phones: the logo and actions, then the tabs on their own row. On their side: one row, 12px apart. */}
